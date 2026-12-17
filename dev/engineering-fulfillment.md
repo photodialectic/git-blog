@@ -14,7 +14,7 @@ As a software engineer, I bring order at every level. I organize my work with li
 
 At its core, software engineering is about building and maintaining software in service of shipping. Building is easy to see. People outside the field grasp it quickly. Maintenance is harder to appreciate, and engineers who have been burned by neglected systems sometimes overcorrect toward maintenance. In my experience, the development process works best when the team understands how building and maintenance depend on each other and how both serve shipping.
 
-To build and maintain well, I need to understand the problem, the organization, and the business. That understanding shapes what I decide to build and how I expect it to be maintained.
+To build and maintain well, I need to understand the problem, the organization, and the business. That understanding shapes what I decide to build and how I expect it to be maintained. Not all projects require the same level of maintenance. The right balance is a function of the problem, the organization, and the business.
 
 "Maintain" covers a lot of ground. At its simplest, it means running software and keeping it up. At a deeper level, it means drawing boundaries between systems so they can be understood and extended. Bad software solves the problem but is too rigid to change. Good software anticipates where it will need to grow. Great software can stretch to solve problems nobody imagined when it was built.
 
@@ -55,13 +55,13 @@ I'm working on friction in two forms.
 
 **Process friction** is the chores. I've taken back tickets, branches, commits, and PR descriptions. I rarely read the artifacts, so their value isn't in the output. It's in the checkpoint. If I can't write a commit message or a plain problem/solution description, I don't understand the change. That's my signal. These are anchors for now. Ideally I won't need them.
 
-**Cognitive friction** is built into the workflow itself, and it's where my [Universal Agent Harness Preferences](https://gist.github.com/photodialectic/c13c521fe4236e22b484d12a78a3ace4) file comes in. I wrote it to put decisions back in my hands:
+**Cognitive friction** is built into the workflow itself, and it's where my [Universal Agent Harness Preferences](https://gist.github.com/photodialectic/c13c521fe4236e22b484d12a78a3ace4) file comes in. I use this as the [AGENTS.md](https://agents.md) file or to supplement an existing one. The goal is to put decisions back in my hands:
 
-- **Contact:** Before changing anything, the agent restates the problem from the code and notes where it differs from my description. I check that restatement against my own model.
+- **Contact:** Before changing anything, the agent restates the problem from the code and notes where it differs from my description. I check that restatement against my own model of the problem.
 - **Ownership:** Design decisions (interfaces, where logic lives, error handling) come with options and a recommendation, and the agent waits for my choice. Trivial changes don't need a decision, so they go through without friction.
 - **Context:** Ambiguity becomes a question with a stated default, not a silent assumption.
 - **Volume:** Work comes in small increments, and the agent waits for my confirmation before the next one. I'm never handed a wall of changes to review at once.
-- **Readability:** The code style rules favor quick parsing. For me, code is the clearest place to understand a change, so I've optimized for that. They also respond to patterns I find hard to read. 
+- **Readability:** The code style rules favor quick parsing. For me, code is the clearest place to understand a change, so I've optimized for that.
 
 Friction has a cost, though. If the checkpoints get heavy enough, I'll route around them and end up back in the frictionless workflow. The trivial-change carve-out, the Design/trivial split, and the skip rules are my attempt to keep friction where the thinking is and out of the way elsewhere. Whether that balance holds is what I'm still finding out.
 
