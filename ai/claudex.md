@@ -8,11 +8,22 @@ tags: [ai, docker, security]
 
 # Claudex: Secure Containerized AI Development
 
-Originally I built [Claudex](https://github.com/photodialectic/claudex) because I had security concerns about AI Agent CLIs like [Claude Code](https://claude.ai/code) and [Codex](https://codex.dev). These tools are incredibly powerful, but they also have the ability to read and write files, execute commands, and make network requests.
+Originally I built [Claudex](https://github.com/photodialectic/claudex) because
+I had security concerns about AI Agent CLIs like
+[Claude Code](https://claude.ai/code) and [Codex](https://codex.dev). These
+tools are incredibly powerful, but they also have the ability to read and write
+files, execute commands, and make network requests.
 
-As these tools mature, some of them are mitigating these security risks and implementing features that give users more explicit control over risks like network and file system access. While I still have some concerns around security, that's becoming less of a reason for me to use Claudex. Instead I find Claudex useful because it’s very portable, I can control its context very explicitly, and it allows me to stay in my terminal and use my own editor and tools.
+As these tools mature, some of them are mitigating these security risks and
+implementing features that give users more explicit control over risks like
+network and file system access. While I still have some concerns around
+security, that's becoming less of a reason for me to use Claudex. Instead I find
+Claudex useful because it’s very portable, I can control its context very
+explicitly, and it allows me to stay in my terminal and use my own editor and
+tools.
 
-I use Claudex locally and on remote servers to plan, debug, and develop new features.
+I use Claudex locally and on remote servers to plan, debug, and develop new
+features.
 
 ## Claudex Architecture
 
@@ -80,11 +91,14 @@ claudex push SPEC.md screenshot.png
 
 ### Pull files created by the AI
 
-I often use my prod server to run claudex and an agent in read-only to develop a feature plan remotely.
+I often use my prod server to run claudex and an agent in read-only to develop a
+feature plan remotely.
 
-The agent may create artifacts in `/workspace` (outside mounted project directories). Use `claudex pull` to copy them to your host.
+The agent may create artifacts in `/workspace` (outside mounted project
+directories). Use `claudex pull` to copy them to your host.
 
-Note: the destination is a directory. Use `.` to copy into the current directory, or provide an output folder.
+Note: the destination is a directory. Use `.` to copy into the current
+directory, or provide an output folder.
 
 ```bash
 # Copy SPEC.md from the container to the current directory
@@ -94,14 +108,17 @@ claudex pull /workspace/SPEC.md .
 claudex pull /workspace/output ./out
 ```
 
-I will often use this local file to create an issue in my project's git repo using the GitHub CLI:
+I will often use this local file to create an issue in my project's git repo
+using the GitHub CLI:
 
 ```bash
 gh issue create --title "New Feature" --body-file SPEC.md
 ```
 
 ### Network Access
-Sometimes you want to allow network access for authentication flows (like GitHub OAuth). You can enable this with the `--host-network` flag:
+
+Sometimes you want to allow network access for authentication flows (like GitHub
+OAuth). You can enable this with the `--host-network` flag:
 
 ```bash
 # Allow network access for authentication flows
@@ -128,7 +145,8 @@ claudex destroy --prune-stopped
 
 ## Container Environment
 
-Inside the Claudex container, you get a fully configured development environment:
+Inside the Claudex container, you get a fully configured development
+environment:
 
 ### File System Layout
 
@@ -186,7 +204,8 @@ model_provider = "nhdc_ai_api"
 model = "claude-3-5-sonnet"
 ```
 
-This routes all AI requests through my centralized AI-API instead of directly to providers.
+This routes all AI requests through my centralized AI-API instead of directly to
+providers.
 
 ## Advanced Features
 

@@ -8,15 +8,21 @@ tags: [home-stack, tooling, ci]
 
 # Development and Utilities
 
-A productive HomeStack requires tooling that streamlines common operations and automates repetitive tasks. My development workflow centers around a custom CLI tool and a Dagu-triggered deployment pipeline, making it easy to manage the complexity of a multi-service monorepo.
+A productive HomeStack requires tooling that streamlines common operations and
+automates repetitive tasks. My development workflow centers around a custom CLI
+tool and a Dagu-triggered deployment pipeline, making it easy to manage the
+complexity of a multi-service monorepo.
 
 ## NHDC CLI: HomeStack Command Center
 
-The cornerstone of my development workflow is the NHDC CLI (Nick Hedberg Dot Com CLI) - a Go-based command-line tool that abstracts away the complexity of managing a Docker Compose monorepo.
+The cornerstone of my development workflow is the NHDC CLI (Nick Hedberg Dot Com
+CLI) - a Go-based command-line tool that abstracts away the complexity of
+managing a Docker Compose monorepo.
 
 ### Why Build a Custom CLI?
 
-While Make commands provide basic automation, a dedicated CLI offers several advantages:
+While Make commands provide basic automation, a dedicated CLI offers several
+advantages:
 
 - **Contextual help**: Built-in documentation for all operations
 - **Input validation**: Prevents common mistakes before they happen
@@ -51,7 +57,8 @@ nhdc dev fmt-py myservice/          # Format Python code
 
 ### Service Templates
 
-New services are created from templates, ensuring consistency across the monorepo:
+New services are created from templates, ensuring consistency across the
+monorepo:
 
 - **next-js**: NextJS applications with Auth0 integration
 - **tornado**: Python API services with standard structure
@@ -86,15 +93,19 @@ traefik:
   resolver: "wwwresolver"
 ```
 
-This allows the CLI to automatically configure services for different environments without manual intervention.
+This allows the CLI to automatically configure services for different
+environments without manual intervention.
 
 ## Continuous Deployment via Dagu
 
-Continuous deployment is handled through a Dagu webhook, providing automatic deployments when code is pushed to the main branch.
+Continuous deployment is handled through a Dagu webhook, providing automatic
+deployments when code is pushed to the main branch.
 
 ### Deployment Pipeline
 
-Rather than giving GitHub Actions SSH access to my production server, a minimal GitHub Actions workflow just pings a Dagu webhook, and Dagu (running on the server) executes the deployment:
+Rather than giving GitHub Actions SSH access to my production server, a minimal
+GitHub Actions workflow just pings a Dagu webhook, and Dagu (running on the
+server) executes the deployment:
 
 ```yaml
 # .github/workflows/dagu-webhook.yml
@@ -113,29 +124,37 @@ jobs:
             https://www.nickhedberg.com/dagu/api/v1/webhooks/deploy
 ```
 
-The webhook triggers a Dagu workflow that runs the equivalent of `nhdc deploy` on the server.
+The webhook triggers a Dagu workflow that runs the equivalent of `nhdc deploy`
+on the server.
 
 ### Deployment Process
 
 When code is pushed to main:
 
-1. **GitHub Actions sends a webhook** to Dagu's webhook API - no SSH credentials or server access granted to CI
-2. **Dagu pulls latest code** and decrypts the environment's secrets into `.env` (via SOPS with the age identity on the server)
-3. **`nhdc deploy`** builds and restarts only the services whose packages changed, bringing the stack up with the new code
+1. **GitHub Actions sends a webhook** to Dagu's webhook API - no SSH credentials
+   or server access granted to CI
+2. **Dagu pulls latest code** and decrypts the environment's secrets into `.env`
+   (via SOPS with the age identity on the server)
+3. **`nhdc deploy`** builds and restarts only the services whose packages
+   changed, bringing the stack up with the new code
 
-This keeps the pipeline simple and auditable: CI holds a single webhook token rather than SSH keys, and all deployment logic lives in versioned Dagu workflows next to everything else.
+This keeps the pipeline simple and auditable: CI holds a single webhook token
+rather than SSH keys, and all deployment logic lives in versioned Dagu workflows
+next to everything else.
 
 ### Security Considerations
 
 The deployment pipeline uses:
 
 - **A Dagu webhook token** for authenticating the CI trigger
-- **No SSH access from CI** - CI can only request a deploy, never touch the server directly
+- **No SSH access from CI** - CI can only request a deploy, never touch the
+  server directly
 - **SOPS with age** for secrets decryption on the server
 
 ## Development Scripts and Utilities
 
-Beyond the CLI, I maintain a collection of development scripts for common operations:
+Beyond the CLI, I maintain a collection of development scripts for common
+operations:
 
 ### Code Formatting
 
@@ -151,11 +170,13 @@ Consistent code formatting is handled through Docker-based formatters:
 # Uses: docker run --rm --volume $(pwd)/$1:/src pyfound/black:latest_release black .
 ```
 
-These scripts ensure consistent code style without requiring developers to install formatters locally.
+These scripts ensure consistent code style without requiring developers to
+install formatters locally.
 
 ### Health Check Management
 
-My HomeStack includes a centralized health monitoring system that provides both human-readable dashboards and machine-readable status for external monitoring.
+My HomeStack includes a centralized health monitoring system that provides both
+human-readable dashboards and machine-readable status for external monitoring.
 
 #### Health Configuration
 
@@ -178,7 +199,8 @@ sites:
 
 #### Health Check Handler
 
-The main site is a Go service that includes a health endpoint (`/health`) that checks all configured services concurrently:
+The main site is a Go service that includes a health endpoint (`/health`) that
+checks all configured services concurrently:
 
 ```go
 // nickhedberg_com/internal/server/handlers/health.go (simplified)
@@ -208,15 +230,20 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Because each check runs in its own goroutine, a slow service doesn't delay checks against the healthy ones.
+Because each check runs in its own goroutine, a slow service doesn't delay
+checks against the healthy ones.
 
 #### Key Features
 
-- **Parallel health checks**: All services are checked concurrently (goroutine per site) for fast response
-- **Fail-fast status**: Overall status reflects the worst individual service status
-- **Multiple response formats**: HTML dashboard for humans, JSON for monitoring systems
+- **Parallel health checks**: All services are checked concurrently (goroutine
+  per site) for fast response
+- **Fail-fast status**: Overall status reflects the worst individual service
+  status
+- **Multiple response formats**: HTML dashboard for humans, JSON for monitoring
+  systems
 - **Dynamic routing**: Automatically uses the current domain and protocol
-- **External monitoring integration**: DigitalOcean monitoring hits this endpoint
+- **External monitoring integration**: DigitalOcean monitoring hits this
+  endpoint
 
 #### DigitalOcean Integration
 
@@ -229,11 +256,14 @@ The health endpoint is registered with DigitalOcean's monitoring service, which:
 
 ### API Documentation Service
 
-My HomeStack includes a dedicated documentation service that provides centralized API documentation for all services through Swagger UI and Redoc interfaces.
+My HomeStack includes a dedicated documentation service that provides
+centralized API documentation for all services through Swagger UI and Redoc
+interfaces.
 
 #### Documentation Architecture
 
-The docs service is a Vite + React Router application backed by an Express server that serves OpenAPI specifications for each service:
+The docs service is a Vite + React Router application backed by an Express
+server that serves OpenAPI specifications for each service:
 
 ```bash
 docs/
@@ -252,7 +282,8 @@ docs/
 
 #### OpenAPI Specification Management
 
-Each service has its own OpenAPI spec file (`docs/openapi.yml`) that is mounted into the docs container under `/spec`:
+Each service has its own OpenAPI spec file (`docs/openapi.yml`) that is mounted
+into the docs container under `/spec`:
 
 ```yaml
 # ai-api/docs/openapi.yml
@@ -291,7 +322,8 @@ export default function OasViewer() {
 
 #### Dynamic Spec Serving
 
-Specification files are served dynamically from the mounted `/spec` directory through an API endpoint:
+Specification files are served dynamically from the mounted `/spec` directory
+through an API endpoint:
 
 ```javascript
 // server/api/specs.js (simplified)
@@ -300,7 +332,8 @@ router.get("/docs/api/specs/:file", (req, res) => {
 });
 ```
 
-This allows the documentation interfaces to load specifications dynamically without requiring static file hosting.
+This allows the documentation interfaces to load specifications dynamically
+without requiring static file hosting.
 
 #### Benefits
 
@@ -312,4 +345,6 @@ This centralized documentation approach provides:
 - **Interactive testing** through Swagger UI's "Try it out" feature
 - **Version tracking** through Git-managed spec files
 
-The docs service transforms API documentation from an afterthought into a first-class citizen of the HomeStack, making it easy for developers (including future me) to understand and integrate with all available services.
+The docs service transforms API documentation from an afterthought into a
+first-class citizen of the HomeStack, making it easy for developers (including
+future me) to understand and integrate with all available services.

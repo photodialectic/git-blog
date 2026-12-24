@@ -8,23 +8,34 @@ tags: [ai, api, bifrost]
 
 # AI-API: Self-Hosted Bifrost Gateway
 
-Managing multiple AI provider APIs (OpenAI, Anthropic, Google, DigitalOcean) across different services becomes unwieldy quickly. I prefer a unified gateway approach. I started with the LiteLLM reverse proxy and later switched to Bifrost for two main reasons:
+Managing multiple AI provider APIs (OpenAI, Anthropic, Google, DigitalOcean)
+across different services becomes unwieldy quickly. I prefer a unified gateway
+approach. I started with the LiteLLM reverse proxy and later switched to Bifrost
+for two main reasons:
 
-1. Smaller memory footprint: LiteLLM's reverse proxy consumed roughly 500-1000 MB in my setup, which is significant for a single low-cost host.
-2. Less configuration overhead: I am not using advanced governance/rate-management features, and Bifrost's pass-through model configuration reduced alias and routing management for my use case.
+1. Smaller memory footprint: LiteLLM's reverse proxy consumed roughly 500-1000
+   MB in my setup, which is significant for a single low-cost host.
+2. Less configuration overhead: I am not using advanced
+   governance/rate-management features, and Bifrost's pass-through model
+   configuration reduced alias and routing management for my use case.
 
 ## Why Bifrost?
 
-[Bifrost](https://docs.getbifrost.ai/overview) translates requests between different AI provider APIs, presenting a unified OpenAI-compatible interface. This means:
+[Bifrost](https://docs.getbifrost.ai/overview) translates requests between
+different AI provider APIs, presenting a unified OpenAI-compatible interface.
+This means:
 
 - **Single integration point** - all services use the same API format
-- **Provider abstraction** - switch between models without changing application code
-- **Centralized authentication** - one master key instead of multiple provider keys
+- **Provider abstraction** - switch between models without changing application
+  code
+- **Centralized authentication** - one master key instead of multiple provider
+  keys
 - **Built-in features** - logging, rate limiting, cost tracking, and fallbacks
 
 ## Configuration
 
-My AI-API runs as a Docker container in the HomeStack with this Bifrost configuration:
+My AI-API runs as a Docker container in the HomeStack with this Bifrost
+configuration:
 
 ```javascript
 {
@@ -191,10 +202,14 @@ ai-api:
 
 Key configuration details:
 
-- **Path-based routing** - accessible at `www.nickhedberg.com/ai-api/v1` (via the `${SUBDOMAIN}.${DOMAIN_ROOT}` host rule and the stripprefix middleware handling the `/ai-api` base path, with `BIFROST_BASE_PATH` telling Bifrost it's serving under that prefix)
+- **Path-based routing** - accessible at `www.nickhedberg.com/ai-api/v1` (via
+  the `${SUBDOMAIN}.${DOMAIN_ROOT}` host rule and the stripprefix middleware
+  handling the `/ai-api` base path, with `BIFROST_BASE_PATH` telling Bifrost
+  it's serving under that prefix)
 - **Environment variables** - provider API keys loaded from encrypted secrets
 - **Volume mount** - configuration file and SQLite store mounted into container
-- **Virtual key governance** - master key plus scoped budget keys with daily spend caps
+- **Virtual key governance** - master key plus scoped budget keys with daily
+  spend caps
 
 ## Usage Examples
 
