@@ -7,7 +7,7 @@ tags: [docs, api]
 
 # [Docs: Interactive API Documentation Platform](/docs)
 
-A NextJS service that provides comprehensive, interactive API documentation for all HomeStack microservices using OpenAPI specifications and modern documentation tooling.
+A Vite + Express service that provides comprehensive, interactive API documentation for all HomeStack microservices using OpenAPI specifications and modern documentation tooling.
 
 ## Overview
 
@@ -31,19 +31,23 @@ As my microservices architecture grew, maintaining accurate and accessible API d
 
 ## Technical Architecture
 
-### NextJS Platform
+### Vite + Express Platform
 ```
 src/
+├── OasViewer.jsx                  # Swagger UI renderer
+├── OasPreview.jsx                # In-browser spec preview
+├── RedocViewer.jsx               # Redoc renderer
 ├── pages/
-│   ├── api/
-│   │   ├── proxy.js               # Live API proxy for Try-It-Out
-│   │   └── specs/[...file].js     # Serves mounted specs from /spec
-│   ├── oas/[...slug].js           # Swagger UI renderer
-│   ├── redoc/[...slug].js         # Redoc renderer
-│   └── index.js               # Documentation landing page
+│   └── Home.jsx                   # Documentation landing page
 └── components/
-    ├── Navigation.js          # Service navigation
-    └── PageWrapper.js         # Consistent page layout
+    ├── Navigation.jsx            # Service navigation
+    └── PageWrapper.jsx           # Consistent page layout
+
+server/
+├── index.js                     # Express server (serves built bundle)
+└── api/
+    ├── specs.js                 # Serves mounted specs from /spec
+    └── proxy.js                 # Live API proxy for Try-It-Out
 ```
 
 ### Specification Management (Mounted per Service)
@@ -54,32 +58,32 @@ docs:
   build: ./docs
   volumes:
     - ./ai-api/docs/openapi.yml:/spec/ai-api.yml:ro
+    - ./ai-agent-api/docs/openapi.yml:/spec/ai-agent-api.yml:ro
+    - ./blog-api/docs/openapi.yml:/spec/blog-api.yml:ro
     - ./chat-gpt/docs/openapi.yml:/spec/chat-gpt.yml:ro
     - ./chores/docs/openapi.yml:/spec/chores-api.yml:ro
     - ./code-editor/docs/openapi.yml:/spec/code-editor.yml:ro
+    - ./mc-admin-api/docs/openapi.yml:/spec/mc-admin-api.yml:ro
     - ./mc-skins/docs/openapi.yml:/spec/mc-skins.yml:ro
+    - ./mvm/docs/openapi.yml:/spec/mvm.yml:ro
     - ./tokens/docs/openapi.yml:/spec/tokens.yml:ro
-    - ./tools/docs/openapi.yml:/spec/pipeline.yml:ro
-    - ./nickhedberg_blog_api/docs/openapi.yml:/spec/blog-api.yml:ro
+    - ./tools/docs/openapi.yml:/spec/tools.yml:ro
+    - ./user-api/docs/openapi.yml:/spec/user-api.yml:ro
 ```
 
 ## Implementation Details
 
 ### Spec Serving Endpoint
-Specs are served from the mounted `/spec` directory using a simple Next API route:
+Specs are served from the mounted `/spec` directory through an Express helper endpoint (during development, the same logic is injected into the Vite dev server as middleware):
 
 ```javascript
-// pages/api/specs/[...file].js
+// server/api/specs.js (simplified)
 const fs = require("fs");
 
-export default function handler(req, res) {
-  if (req.method !== "GET") return res.status(405).json({ message: "Method Not Allowed" });
-  const { file } = req.query;
-  if (!file) return res.status(400).json({ message: "Bad Request" });
-  const filePath = `/spec/${file}`;
-  if (!fs.existsSync(filePath)) return res.status(404).json({ message: "Not Found" });
-  fs.createReadStream(filePath).pipe(res);
-}
+router.get("/docs/api/specs/:file", (req, res) => {
+  // streams the requested spec from the mounted /spec directory,
+  // with traversal protection on the filename
+});
 ```
 
 ### Interactive Documentation
@@ -92,12 +96,12 @@ The platform supports both Redoc and Swagger UI:
 
 ### API Proxy Integration
 ```javascript
-// Live API testing through proxy
-export default async function handler(req, res) {
+// server/api/proxy.js (simplified)
+router.post("/docs/api/proxy", (req, res) => {
   const targetUrl = req.headers["x-target-url"];
   if (!targetUrl) {
     return res.status(400).json({ error: "Target URL is required" });
   }
   // http-proxy-middleware forwards to targetUrl with CORS handling
-}
+});
 ```

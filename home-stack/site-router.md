@@ -28,7 +28,7 @@ My Traefik setup uses Docker Compose with configuration passed as command-line a
 ```yaml
 site-router:
   container_name: site-router
-  image: traefik:v3.3.1
+  image: traefik:v3.6.2
   command:
     - --providers.docker
     - --providers.docker.network=mono_default
@@ -37,10 +37,7 @@ site-router:
     - --entryPoints.web.http.redirections.entrypoint.to=websecure
     - --entrypoints.web.http.redirections.entrypoint.scheme=https
     - --entryPoints.websecure.address=:443
-    - --certificatesresolvers.wwwresolver.acme.httpchallenge=true
-    - --certificatesresolvers.wwwresolver.acme.httpchallenge.entrypoint=web
-    - --certificatesresolvers.wwwresolver.acme.email=nhedberg@me.com
-    - --certificatesresolvers.wwwresolver.acme.storage=/letsencrypt/acme.json
+    - --accesslog=true
   ports:
     - 80:80
     - 443:443
@@ -54,7 +51,30 @@ Key configuration points:
 - **Docker provider**: Traefik watches Docker events to discover services
 - **Expose by default disabled**: Services must opt-in with labels
 - **HTTP to HTTPS redirect**: All traffic automatically upgraded to SSL
-- **Let's Encrypt**: Automatic certificate management using HTTP challenge
+- **Access logging**: Request logs go to stdout (shipped to Loki)
+
+### Certificate Resolvers
+
+The certificate resolvers live in the environment-specific compose files (`docker-compose-prod.yml`, `docker-compose-stage.yml`), appended to the site-router command:
+
+```yaml
+# docker-compose-prod.yml
+site-router:
+  command:
+    - --certificatesresolvers.wwwresolver.acme.httpchallenge=true
+    - --certificatesresolvers.wwwresolver.acme.httpchallenge.entrypoint=web
+    - --certificatesresolvers.wwwresolver.acme.email=nhedberg@me.com
+    - --certificatesresolvers.wwwresolver.acme.storage=/letsencrypt/acme.json
+    - --certificatesresolvers.wildcardresolver.acme.dnschallenge=true
+    - --certificatesresolvers.wildcardresolver.acme.dnschallenge.provider=digitalocean
+    - --certificatesresolvers.wildcardresolver.acme.dnschallenge.delayBeforeCheck=30
+    - --certificatesresolvers.wildcardresolver.acme.email=nhedberg@me.com
+    - --certificatesresolvers.wildcardresolver.acme.storage=/letsencrypt/acme.json
+  environment:
+    DO_AUTH_TOKEN: ${DO_AUTH_TOKEN}
+```
+
+The **wwwresolver** handles standard certificates via the Let's Encrypt HTTP challenge, while the **wildcardresolver** issues wildcard certificates using the DigitalOcean DNS challenge - the DNS provider API token is passed via the `DO_AUTH_TOKEN` environment variable. The wildcard resolver backs per-tenant subdomain routing (e.g. `*.mvm.dev.nickhedberg.com` for my MicroVMs service).
 
 ## Service Integration
 
@@ -64,18 +84,21 @@ Each service in my stack integrates with Traefik using Docker labels. Here's a t
 chat-gpt:
   labels:
     - traefik.enable=true
-    - traefik.http.services.chat-gpt.loadbalancer.server.port=10109
-    - traefik.http.routers.chat-gpt.rule=Host(`www.nickhedberg.com`) && PathPrefix(`/chat-gpt`)
+    - traefik.http.services.chat-gpt.loadbalancer.server.port=${DEFAULT_SERVER_PORT}
+    - traefik.http.routers.chat-gpt.rule=Host(`${SUBDOMAIN}.${DOMAIN_ROOT}`) &&
+      PathPrefix(`/chat-gpt`)
     - traefik.http.routers.chat-gpt.entrypoints=websecure
-    - traefik.http.routers.chat-gpt.tls.certresolver=wwwresolver
+    - traefik.http.routers.chat-gpt.tls=true
 ```
 
 This configuration:
 
 - Enables Traefik routing for the service
-- Defines the internal port Traefik should proxy to
+- Defines the internal port Traefik should proxy to (`${DEFAULT_SERVER_PORT}`, injected from the environment)
 - Sets up path-based routing (`/chat-gpt` routes to this service)
-- Configures HTTPS with automatic certificates
+- Configures HTTPS; the certificate resolver is attached in the environment-specific overlays
+
+The `${SUBDOMAIN}.${DOMAIN_ROOT}` host rule keeps a single service definition working across environments - `dev.nickhedberg.com` in dev, `www.nickhedberg.com` in prod - without per-environment label rewrites.
 
 ## Advanced Features
 
@@ -84,10 +107,10 @@ This configuration:
 Some services need URL path modification. For example, my blog API expects requests without the `/blog-api` prefix:
 
 ```yaml
-nickhedberg_blog_api:
+blog-api:
   labels:
-    - traefik.http.routers.nickhedberg_blog_api.middlewares=nickhedberg_blog_api-stripprefix
-    - traefik.http.middlewares.nickhedberg_blog_api-stripprefix.stripprefix.prefixes=/blog-api
+    - traefik.http.routers.blog-api.middlewares=blog-api-stripprefix
+    - traefik.http.middlewares.blog-api-stripprefix.stripprefix.prefixes=/blog-api
 ```
 
 ### Domain Redirects
@@ -95,12 +118,13 @@ nickhedberg_blog_api:
 My main site handles both `nickhedberg.com` and `www.nickhedberg.com`, with automatic redirects:
 
 ```yaml
-nickhedberg_site:
+nickhedberg_com:
   labels:
-    - traefik.http.routers.nickhedberg_site.rule=Host(`www.nickhedberg.com`) || Host(`nickhedberg.com`)
-    - traefik.http.routers.nickhedberg_site.middlewares=addwww-nickhedberg_site
-    - traefik.http.middlewares.addwww-nickhedberg_site.redirectregex.regex=^https?://nickhedberg\.com(.*)
-    - traefik.http.middlewares.addwww-nickhedberg_site.redirectregex.replacement=https://www.nickhedberg.com$$1
+    # in docker-compose-prod.yml:
+    - traefik.http.routers.nickhedberg_com.middlewares=addwww-nickhedberg_com
+    - traefik.http.middlewares.addwww-nickhedberg_com.redirectregex.regex=^https?://nickhedberg\.com(.*)
+    - traefik.http.middlewares.addwww-nickhedberg_com.redirectregex.replacement=https://www.nickhedberg.com$$1
+    - traefik.http.middlewares.addwww-nickhedberg_com.redirectregex.permanent=true
 ```
 
 ## Benefits in Practice

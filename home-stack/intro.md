@@ -26,7 +26,7 @@ The brains of the operation. Originally, I used [https://hub.docker.com/r/jwilde
 
 [2. Secrets](/blog/home-stack/secrets.md)
 
-I leverage [age](https://github.com/FiloSottile/age) for committing encrypted secrets to my git repos.
+I leverage [SOPS](https://github.com/getsops/sops) with a post-quantum [age](https://github.com/FiloSottile/age) recipient for committing encrypted secrets to my git repos.
 
 [3. Authentication](/blog/home-stack/authentication.md)
 

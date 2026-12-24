@@ -7,7 +7,7 @@ tags: [ai, api, bifrost]
 
 # [AI-API: Self-Hosted Bifrost Gateway](/docs/oas/ai-api.yml)
 
-A unified AI gateway that consolidates multiple AI providers (OpenAI, Anthropic, Gemini, and Vertex) behind a single API endpoint with centralized authentication and governance.
+A unified AI gateway that consolidates multiple AI providers (OpenAI, Anthropic, Gemini, Vertex, DigitalOcean, and others) behind a single API endpoint with centralized authentication and governance.
 
 ## Overview
 
@@ -18,7 +18,7 @@ As AI capabilities became central to my HomeStack projects, managing multiple AP
 ## Key Features
 
 ### Provider Unification
-- **Multi-Provider Support**: OpenAI, Anthropic Claude, Google Gemini, and others
+- **Multi-Provider Support**: OpenAI, Anthropic Claude, Google Gemini, Vertex, DigitalOcean, and more
 - **Standardized Interface**: Single OpenAI-compatible API for all providers
 
 ## Technical Architecture
@@ -35,10 +35,25 @@ As AI capabilities became central to my HomeStack projects, managing multiple AP
     },
     "gemini": {
       "keys": [{ "name": "gemini-primary", "value": "env.GEMINI_API_KEY" }]
+    },
+    "digitalocean": {
+      "keys": [{ "name": "do-primary", "value": "env.DO_INFERENCE_API_KEY" }]
     }
   },
   "governance": {
-    "virtual_keys": [{ "name": "master", "value": "env.AI_API_MK" }]
+    "virtual_keys": [
+      { "name": "master", "value": "env.AI_API_MK" },
+      { "name": "budget-01", "value": "env.AI_API_BK_01" }
+    ],
+    "budgets": [
+      {
+        "name": "public-budget-05",
+        "virtual_key_id": "vk-budget-01",
+        "max_limit": 1.0,
+        "reset_duration": "1d",
+        "calendar_aligned": true
+      }
+    ]
   }
 }
 ```

@@ -29,30 +29,42 @@ My HomeStack runs on modest hardware, so MySQL is configured for minimal memory 
 ```ini
 # low-memory-my.cnf
 [mysqld]
+skip-name-resolve
+
 # Core memory optimizations
 innodb_buffer_pool_size=5M
 innodb_log_buffer_size=256K
-max_connections=10
+max_connections=100
 key_buffer_size=8
 thread_cache_size=0
 host_cache_size=0
+innodb_ft_cache_size=1600000
+innodb_ft_total_cache=32000000
 
 # Per-thread settings
 thread_stack=256K
-sort_buffer_size=32K
+sort_buffer_size=64K
 read_buffer_size=8200
 read_rnd_buffer_size=8200
 max_heap_table_size=16K
 tmp_table_size=1K
+bulk_insert_buffer_size=0
+join_buffer_size=128
+net_buffer_length=1K
+innodb_sort_buffer_size=64K
+
+# Binary log caches (if binlog is enabled)
+binlog_cache_size=4K
+binlog_stmt_cache_size=4K
 
 # Disable performance schema
 performance_schema = off
 ```
 
-This configuration reduces MySQL's memory footprint from ~400MB to under 50MB while maintaining functionality for moderate workloads. The key optimizations:
+This configuration reduces MySQL's memory footprint dramatically while maintaining functionality for moderate workloads. The key optimizations:
 
 - **Tiny buffer pool**: 5MB instead of the default 128MB
-- **Limited connections**: 10 concurrent connections vs. default 151
+- **Modest connection pool**: 100 concurrent connections, with per-thread buffers kept tiny so the pool doesn't multiply memory cost
 - **Minimal caches**: Disabled or drastically reduced cache sizes
 - **No performance schema**: Saves significant memory overhead
 
