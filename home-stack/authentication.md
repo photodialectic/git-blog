@@ -8,11 +8,14 @@ tags: [home-stack, auth0, security]
 
 # Authentication
 
-Authentication is a critical piece of any multi-service architecture. Rather than rolling my own solution, I use Auth0's free tier combined with the NextJS SDK to provide secure, modern authentication across all my HomeStack services.
+Authentication is a critical piece of any multi-service architecture. Rather
+than rolling my own solution, I use Auth0's free tier combined with the NextJS
+SDK to provide secure, modern authentication across all my HomeStack services.
 
 ## Why Auth0?
 
-After evaluating self-hosted options like Keycloak and considering building custom auth, Auth0 emerged as the clear winner:
+After evaluating self-hosted options like Keycloak and considering building
+custom auth, Auth0 emerged as the clear winner:
 
 - **Free tier that scales**: 7,000 monthly active users on the free plan
 - **Production-ready security**: OAuth 2.0, OpenID Connect, MFA support
@@ -20,7 +23,8 @@ After evaluating self-hosted options like Keycloak and considering building cust
 - **Zero maintenance**: No security patches, updates, or monitoring needed
 - **Developer experience**: Excellent SDKs and documentation
 
-For a HomeStack serving family and friends, the free tier provides plenty of headroom while delivering enterprise-grade security.
+For a HomeStack serving family and friends, the free tier provides plenty of
+headroom while delivering enterprise-grade security.
 
 ## Architecture Overview
 
@@ -32,7 +36,8 @@ Each service that requires authentication:
 
 ## Centralized Auth Service
 
-The `auth` service handles all OAuth flows and provides authentication endpoints:
+The `auth` service handles all OAuth flows and provides authentication
+endpoints:
 
 ```javascript
 // pages/api/[auth0].js
@@ -61,7 +66,8 @@ export default handleAuth({
 });
 ```
 
-The `returnTo` parameter allows services to redirect users back to their original destination after authentication.
+The `returnTo` parameter allows services to redirect users back to their
+original destination after authentication.
 
 ## Service Integration
 
@@ -116,7 +122,8 @@ export default function Dashboard() {
 
 ## Environment Configuration
 
-Services are configured with environment variables pointing to the centralized auth:
+Services are configured with environment variables pointing to the centralized
+auth:
 
 ```yaml
 # docker-compose.yml
@@ -130,7 +137,8 @@ chat-gpt:
     - NEXT_PUBLIC_AUTH0_PROFILE=/auth/api/me
 ```
 
-The same configuration is used across all services, making setup consistent and maintenance simple.
+The same configuration is used across all services, making setup consistent and
+maintenance simple.
 
 ## Multi-Environment Support
 
@@ -149,7 +157,8 @@ This isolation ensures:
 
 ### Custom User Profiles
 
-Some services extend Auth0's basic user information with application-specific data:
+Some services extend Auth0's basic user information with application-specific
+data:
 
 ```javascript
 // After Auth0 login, set up app-specific profile

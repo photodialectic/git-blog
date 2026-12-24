@@ -8,20 +8,25 @@ tags: [ai, integration]
 
 # AI Integration in HomeStack Services
 
-With the AI-API providing unified access to multiple AI providers, integrating AI capabilities into HomeStack services becomes straightforward. Rather than managing different SDK versions and API keys, each service can simply point to the centralized AI endpoint.
+With the AI-API providing unified access to multiple AI providers, integrating
+AI capabilities into HomeStack services becomes straightforward. Rather than
+managing different SDK versions and API keys, each service can simply point to
+the centralized AI endpoint.
 
 ## Integration Pattern
 
 All AI-enabled services in my HomeStack follow the same integration pattern:
 
-1. **Single dependency** - Use the OpenAI SDK (since AI-API presents OpenAI-compatible endpoints)
+1. **Single dependency** - Use the OpenAI SDK (since AI-API presents
+   OpenAI-compatible endpoints)
 2. **Dynamic base URL** - Point to the AI-API instead of OpenAI directly
 3. **Unified authentication** - Use the `AI_API_MK` master key
 4. **Model selection** - Choose from any available model via string parameter
 
 ## Chat-GPT Service
 
-My chat-gpt service demonstrates the most complete AI integration, providing a full conversational interface with model selection and function calling.
+My chat-gpt service demonstrates the most complete AI integration, providing a
+full conversational interface with model selection and function calling.
 
 ### API Configuration
 
@@ -50,7 +55,9 @@ export default withApiAuthRequired(async function handler(req, res) {
 });
 ```
 
-This seamlessly exposes all available models (GPT, Claude, Gemini) through a single endpoint, letting users switch between providers without the service caring about implementation details.
+This seamlessly exposes all available models (GPT, Claude, Gemini) through a
+single endpoint, letting users switch between providers without the service
+caring about implementation details.
 
 ### Function Calling
 
@@ -79,11 +86,13 @@ const functionMap = {
 };
 ```
 
-This allows AI models to call JavaScript functions, extending their capabilities beyond text generation.
+This allows AI models to call JavaScript functions, extending their capabilities
+beyond text generation.
 
 ## Code-Editor Service
 
-My code-editor service takes a different approach, using Anthropic's SDK directly but still routing through the AI-API for some requests.
+My code-editor service takes a different approach, using Anthropic's SDK
+directly but still routing through the AI-API for some requests.
 
 ### Anthropic Integration
 
@@ -98,7 +107,8 @@ const api = new Anthropic({
 
 ### System Prompt Engineering
 
-The code-editor service uses sophisticated system prompts to generate interactive web applications:
+The code-editor service uses sophisticated system prompts to generate
+interactive web applications:
 
 ```javascript
 const systemPrompt = `
@@ -121,11 +131,13 @@ TECHNICAL REQUIREMENTS:
 `;
 ```
 
-This demonstrates how different services can have specialized AI behaviors while using the same underlying infrastructure.
+This demonstrates how different services can have specialized AI behaviors while
+using the same underlying infrastructure.
 
 ## Authentication Integration
 
-All AI-enabled services integrate with Auth0 authentication, ensuring users have appropriate permissions:
+All AI-enabled services integrate with Auth0 authentication, ensuring users have
+appropriate permissions:
 
 ```javascript
 // Permission checking in models.js
@@ -139,11 +151,13 @@ export default withApiAuthRequired(async function handler(req, res) {
 });
 ```
 
-This ensures AI capabilities are properly gated behind authentication and authorization.
+This ensures AI capabilities are properly gated behind authentication and
+authorization.
 
 ## Docker Environment Integration
 
-Services seamlessly discover the AI-API through Docker Compose environment variables:
+Services seamlessly discover the AI-API through Docker Compose environment
+variables:
 
 ```yaml
 # docker-compose.yml
@@ -158,7 +172,8 @@ code-editor:
     -  # other env vars...
 ```
 
-The Traefik routing ensures services can reach the AI-API at predictable URLs (`/ai-api`), making the integration location-transparent.
+The Traefik routing ensures services can reach the AI-API at predictable URLs
+(`/ai-api`), making the integration location-transparent.
 
 ## Benefits of This Architecture
 
@@ -167,7 +182,8 @@ This integration pattern provides several advantages:
 ### Development Simplicity
 
 - **Single SDK** - Most services use OpenAI SDK regardless of actual provider
-- **Consistent patterns** - Same authentication and URL structure across services
+- **Consistent patterns** - Same authentication and URL structure across
+  services
 - **Easy testing** - Switch models by changing a string parameter
 
 ### Operational Benefits
@@ -185,14 +201,17 @@ This integration pattern provides several advantages:
 
 ## Real-World Usage
 
-In practice, this architecture enables powerful AI features across the HomeStack:
+In practice, this architecture enables powerful AI features across the
+HomeStack:
 
 - **Chat interface** with multiple model support and function calling
 - **Code generation** with specialized prompts for web development
 - **Content creation** tools that can switch between providers based on task
 - **Development assistance** through Claudex integration
 
-The unified AI-API acts as a force multiplier, making AI capabilities easily accessible to any service that needs them while maintaining security and operational simplicity.
+The unified AI-API acts as a force multiplier, making AI capabilities easily
+accessible to any service that needs them while maintaining security and
+operational simplicity.
 
 ## Future Possibilities
 
@@ -203,4 +222,6 @@ This foundation enables exciting future integrations:
 - **Content optimization** - AI-powered SEO and performance analysis
 - **User personalization** - AI-driven feature customization
 
-The key insight is that by standardizing AI access through a single API, you remove the integration friction that typically prevents AI adoption in smaller-scale projects. Every service becomes AI-capable with minimal effort.
+The key insight is that by standardizing AI access through a single API, you
+remove the integration friction that typically prevents AI adoption in
+smaller-scale projects. Every service becomes AI-capable with minimal effort.

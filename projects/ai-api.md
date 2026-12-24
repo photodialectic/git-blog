@@ -7,23 +7,31 @@ tags: [ai, api, bifrost]
 
 # [AI-API: Self-Hosted Bifrost Gateway](/docs/oas/ai-api.yml)
 
-A unified AI gateway that consolidates multiple AI providers (OpenAI, Anthropic, Gemini, Vertex, DigitalOcean, and others) behind a single API endpoint with centralized authentication and governance.
+A unified AI gateway that consolidates multiple AI providers (OpenAI, Anthropic,
+Gemini, Vertex, DigitalOcean, and others) behind a single API endpoint with
+centralized authentication and governance.
 
 ## Overview
 
-As AI capabilities became central to my HomeStack projects, managing multiple API keys and provider-specific request formats became unwieldy. AI-API solves this by exposing a single OpenAI-compatible interface, backed by a Bifrost config that maps providers and virtual keys in one place.
+As AI capabilities became central to my HomeStack projects, managing multiple
+API keys and provider-specific request formats became unwieldy. AI-API solves
+this by exposing a single OpenAI-compatible interface, backed by a Bifrost
+config that maps providers and virtual keys in one place.
 
 ![AI-API Screenshot](https://www.nickhedberg.com/images/CBn_eMPwYruDs_uKNkpdnOCWZ5E=/fit-in/1200x1200/nhdc.nyc3.cdn.digitaloceanspaces.com/img%2F1472%3A2430%2F7691c4ccd4669c1e9f1b0227fcd64fa8168069eb.png)
 
 ## Key Features
 
 ### Provider Unification
-- **Multi-Provider Support**: OpenAI, Anthropic Claude, Google Gemini, Vertex, DigitalOcean, and more
+
+- **Multi-Provider Support**: OpenAI, Anthropic Claude, Google Gemini, Vertex,
+  DigitalOcean, and more
 - **Standardized Interface**: Single OpenAI-compatible API for all providers
 
 ## Technical Architecture
 
 ### Bifrost Integration
+
 ```json
 {
   "providers": {
@@ -61,7 +69,9 @@ As AI capabilities became central to my HomeStack projects, managing multiple AP
 ## Integration Benefits
 
 ### Simplified Client Code
+
 Instead of managing multiple SDKs and authentication methods:
+
 ```javascript
 // Before: Multiple provider implementations
 const openai = new OpenAI({ apiKey: process.env.OPENAI_KEY });

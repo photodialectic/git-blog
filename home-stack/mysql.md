@@ -8,11 +8,15 @@ tags: [home-stack, database, mysql]
 
 # MySQL
 
-Database management in a containerized HomeStack requires careful consideration of resource usage, schema evolution, and operational simplicity. Rather than using a managed MySQL service, I run MySQL as another container with a focus on minimal memory usage and schema-as-code using Skeema.
+Database management in a containerized HomeStack requires careful consideration
+of resource usage, schema evolution, and operational simplicity. Rather than
+using a managed MySQL service, I run MySQL as another container with a focus on
+minimal memory usage and schema-as-code using Skeema.
 
 ## Why Self-Hosted MySQL?
 
-For a HomeStack, self-hosted MySQL offers several advantages over managed services:
+For a HomeStack, self-hosted MySQL offers several advantages over managed
+services:
 
 - **Cost control**: No monthly fees or per-query charges
 - **Resource efficiency**: Tuned for low-memory environments
@@ -20,11 +24,13 @@ For a HomeStack, self-hosted MySQL offers several advantages over managed servic
 - **Data locality**: No external dependencies or network latency
 - **Learning opportunity**: Better understanding of MySQL internals
 
-The trade-off is operational responsibility, but for a home lab this becomes a feature rather than a bug.
+The trade-off is operational responsibility, but for a home lab this becomes a
+feature rather than a bug.
 
 ## Memory-Optimized Configuration
 
-My HomeStack runs on modest hardware, so MySQL is configured for minimal memory usage:
+My HomeStack runs on modest hardware, so MySQL is configured for minimal memory
+usage:
 
 ```ini
 # low-memory-my.cnf
@@ -61,10 +67,12 @@ binlog_stmt_cache_size=4K
 performance_schema = off
 ```
 
-This configuration reduces MySQL's memory footprint dramatically while maintaining functionality for moderate workloads. The key optimizations:
+This configuration reduces MySQL's memory footprint dramatically while
+maintaining functionality for moderate workloads. The key optimizations:
 
 - **Tiny buffer pool**: 5MB instead of the default 128MB
-- **Modest connection pool**: 100 concurrent connections, with per-thread buffers kept tiny so the pool doesn't multiply memory cost
+- **Modest connection pool**: 100 concurrent connections, with per-thread
+  buffers kept tiny so the pool doesn't multiply memory cost
 - **Minimal caches**: Disabled or drastically reduced cache sizes
 - **No performance schema**: Saves significant memory overhead
 
@@ -95,7 +103,9 @@ The setup includes:
 
 ## Schema Management with Skeema
 
-The game-changer for my database workflow is [Skeema](https://www.skeema.io/), which treats database schema as declarative code rather than imperative migrations.
+The game-changer for my database workflow is [Skeema](https://www.skeema.io/),
+which treats database schema as declarative code rather than imperative
+migrations.
 
 ### Schema-as-Code Structure
 
@@ -206,7 +216,8 @@ MySQL's JSON column type handles semi-structured data:
 `profile_image_crop_data` json NULL
 ```
 
-This provides schema flexibility without sacrificing query performance through generated columns and JSON path indexing when needed.
+This provides schema flexibility without sacrificing query performance through
+generated columns and JSON path indexing when needed.
 
 ### Soft Deletes
 
@@ -216,4 +227,5 @@ Most tables include soft delete support:
 `deleted_at` datetime(6) DEFAULT NULL,
 ```
 
-This preserves referential integrity and enables data recovery without complex backup restoration.
+This preserves referential integrity and enables data recovery without complex
+backup restoration.
