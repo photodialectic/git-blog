@@ -1,11 +1,11 @@
 ---
-title: "mvm: MicroVM Control Plane"
+title: "MicroVM Control Plane"
 date: 2026-12-24
 description: The admin service for ordering and operating MicroVMs across providers.
 tags: [go, htmx, digitalocean]
 ---
 
-# mvm: MicroVM Control Plane
+# MicroVM Control Plane
 
 `mono/mvm` is the admin service for my mono stack: a small REST API plus an htmx-driven HTML UI behind a single stdlib routing layer. It's the control plane for ordering MicroVMs across providers (currently DigitalOcean via [`godo`](https://github.com/digitalocean/godo)), and it proxies browser and console access to those MicroVMs.
 
