@@ -1,7 +1,7 @@
 ---
 title: Building a Git-Backed Blog API in Go
 date: 2026-04-05
-weight: 1
+weight: 2
 description: Treating a Git repo as the only source of truth for a blog backend.
 tags: [go, git, api]
 ---
