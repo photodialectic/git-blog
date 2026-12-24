@@ -2,13 +2,13 @@
 title: Development and Utilities
 date: 2026-03-26
 weight: 5
-description: Tooling that streamlines my workflow - a custom CLI and GitHub Actions for continuous deployment.
+description: Tooling that streamlines my workflow - a custom CLI and Dagu-driven continuous deployment.
 tags: [home-stack, tooling, ci]
 ---
 
 # Development and Utilities
 
-A productive HomeStack requires tooling that streamlines common operations and automates repetitive tasks. My development workflow centers around a custom CLI tool and GitHub Actions for continuous deployment, making it easy to manage the complexity of a multi-service monorepo.
+A productive HomeStack requires tooling that streamlines common operations and automates repetitive tasks. My development workflow centers around a custom CLI tool and a Dagu-triggered deployment pipeline, making it easy to manage the complexity of a multi-service monorepo.
 
 ## NHDC CLI: HomeStack Command Center
 
@@ -40,8 +40,8 @@ nhdc db migrate                      # Run schema migrations
 nhdc db shell -u root               # Open MySQL shell
 
 # Secrets management
-nhdc secrets encrypt                 # Edit and encrypt secrets
-nhdc secrets decrypt                 # Decrypt for local use
+nhdc secrets edit                 # Edit and encrypt secrets
+nhdc secrets render dev           # Render an environment's secrets to .env
 
 # Development utilities
 nhdc dev bash myservice             # Interactive shell in container
@@ -88,54 +88,50 @@ traefik:
 
 This allows the CLI to automatically configure services for different environments without manual intervention.
 
-## GitHub Actions CI/CD
+## Continuous Deployment via Dagu
 
-Continuous deployment is handled through GitHub Actions, providing automatic deployments when code is pushed to the main branch.
+Continuous deployment is handled through a Dagu webhook, providing automatic deployments when code is pushed to the main branch.
 
 ### Deployment Pipeline
 
-The CI pipeline is straightforward but effective:
+Rather than giving GitHub Actions SSH access to my production server, a minimal GitHub Actions workflow just pings a Dagu webhook, and Dagu (running on the server) executes the deployment:
 
 ```yaml
-# .github/workflows/deploy.yml (conceptual)
-name: Deploy to Production
+# .github/workflows/dagu-webhook.yml
+name: Deploy
 on:
   push:
-    branches: [master]
-
+    branches: [main]
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy to server
+      - name: Trigger Dagu deploy webhook
         run: |
-          ssh ${{ secrets.DEPLOY_USER }}@${{ vars.SERVER_HOST }} << 'EOF'
-            cd /path/to/repo
-            git pull origin master
-            make decrypt_env
-            ./scripts/build
-          EOF
+          curl -X POST \
+            -H "Authorization: Bearer ${{ secrets.DAGU_WEBHOOK_TOKEN }}" \
+            https://www.nickhedberg.com/dagu/api/v1/webhooks/deploy
 ```
+
+The webhook triggers a Dagu workflow that runs the equivalent of `nhdc deploy` on the server.
 
 ### Deployment Process
 
-When code is pushed to master, the pipeline:
+When code is pushed to main:
 
-1. **Connects to production server** via SSH using stored GitHub secrets
-2. **Pulls latest code** from the repository
-3. **Decrypts environment variables** using the age keys on the server
-4. **Executes build script** which handles service updates and restarts
+1. **GitHub Actions sends a webhook** to Dagu's webhook API - no SSH credentials or server access granted to CI
+2. **Dagu pulls latest code** and decrypts the environment's secrets into `.env` (via SOPS with the age identity on the server)
+3. **`nhdc deploy`** builds and restarts only the services whose packages changed, bringing the stack up with the new code
 
-This simple but reliable process ensures that production stays in sync with the main branch.
+This keeps the pipeline simple and auditable: CI holds a single webhook token rather than SSH keys, and all deployment logic lives in versioned Dagu workflows next to everything else.
 
 ### Security Considerations
 
 The deployment pipeline uses:
 
-- **GitHub secrets** for SSH authentication credentials
-- **GitHub variables** for non-sensitive configuration like server hostnames
-- **Age encryption** for secrets management on the server
-- **SSH key authentication** rather than password-based access
+- **A Dagu webhook token** for authenticating the CI trigger
+- **No SSH access from CI** - CI can only request a deploy, never touch the server directly
+- **SOPS with age** for secrets decryption on the server
 
 ## Development Scripts and Utilities
 
@@ -166,11 +162,11 @@ My HomeStack includes a centralized health monitoring system that provides both 
 Services are defined in a YAML configuration file:
 
 ```yaml
-# nickhedberg_site/health.yml
+# nickhedberg_com/health.yml
 sites:
   - name: AI API
-    path: /ai-api/health/liveness
-    description: AI API is the centralized AI gateway
+    path: /ai-api/health
+    description: AI Gateway for inference
   - name: Chat GPT
     path: /chat-gpt
     description: Chat UI for OpenAI
@@ -182,50 +178,41 @@ sites:
 
 #### Health Check Handler
 
-The main site includes a health endpoint (`/health`) that asynchronously checks all configured services:
+The main site is a Go service that includes a health endpoint (`/health`) that checks all configured services concurrently:
 
-```python
-class HealthHandler(BaseHandler):
-    async def health_check(self, url):
-        http_client = httpclient.AsyncHTTPClient()
-        try:
-            response = await http_client.fetch(url, raise_error=False)
-            return response.code
-        except Exception:
-            return 599
+```go
+// nickhedberg_com/internal/server/handlers/health.go (simplified)
+func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
+    sites := h.loadHealthSites() // parses health.yml
 
-    async def get(self):
-        health_config = yaml.safe_load(open("/app/health.yml"))
-        sites = health_config["sites"]
+    proto := forwardedProto(r)
+    host := forwardedHost(r)
 
-        # Build URLs for all services
-        host = self.request.headers["x-forwarded-host"]
-        proto = self.request.headers["x-forwarded-proto"]
-        urls = [f"{proto}://{host}{site['path']}" for site in sites]
+    results := make([]siteStatus, len(sites))
+    var wg sync.WaitGroup
+    for i, site := range sites {
+        wg.Add(1)
+        go func(idx int, site healthSite) {
+            defer wg.Done()
+            url := fmt.Sprintf("%s://%s%s", proto, host, site.Path)
+            results[idx] = siteStatus{
+                Name: site.Name, Path: site.Path,
+                Status: h.checkHealthURL(r.Context(), url),
+            }
+        }(i, site)
+    }
+    wg.Wait()
 
-        # Make async requests to all services
-        reqs = [self.health_check(url) for url in urls]
-        responses = await multi(reqs)
-
-        # Aggregate results
-        for site, status_code in zip(sites, responses):
-            site["status"] = status_code
-
-        # Return worst status as overall status
-        self.set_status(max(site["status"] for site in sites))
-
-        # JSON response if requested
-        if self.request.headers.get("content-type", "").startswith("application/json"):
-            self.write({"sites": sites})
-            return
-
-        # HTML dashboard otherwise
-        self.render("html/layout.html", page="health", sites=sites)
+    // Return worst status as overall status
+    // (HEAD returns just the status code; GET returns HTML or JSON)
+}
 ```
+
+Because each check runs in its own goroutine, a slow service doesn't delay checks against the healthy ones.
 
 #### Key Features
 
-- **Parallel health checks**: All services are checked concurrently for fast response
+- **Parallel health checks**: All services are checked concurrently (goroutine per site) for fast response
 - **Fail-fast status**: Overall status reflects the worst individual service status
 - **Multiple response formats**: HTML dashboard for humans, JSON for monitoring systems
 - **Dynamic routing**: Automatically uses the current domain and protocol
@@ -242,19 +229,25 @@ The health endpoint is registered with DigitalOcean's monitoring service, which:
 
 ### API Documentation Service
 
-My HomeStack includes a dedicated documentation service that provides centralized API documentation for all services through Swagger UI and Redocly interfaces.
+My HomeStack includes a dedicated documentation service that provides centralized API documentation for all services through Swagger UI and Redoc interfaces.
 
 #### Documentation Architecture
 
-The docs service is a Next.js application that serves OpenAPI specifications for each service:
+The docs service is a Vite + React Router application backed by an Express server that serves OpenAPI specifications for each service:
 
 ```bash
 docs/
-├── src/pages/
-│   ├── oas/         # Swagger UI routes
-│   ├── redoc/       # Redocly UI routes
-│   └── api/specs/   # Spec file serving
-└── components/      # Navigation and layout
+├── src/                 # React app
+│   ├── OasViewer.jsx     # Swagger UI page
+│   ├── OasPreview.jsx    # Raw spec preview
+│   ├── RedocViewer.jsx   # Redoc page
+│   └── components/       # Navigation and layout
+├── server/
+│   ├── index.js          # Express server (static bundle + helpers)
+│   └── api/
+│       ├── specs.js       # streams spec files from /spec
+│       └── proxy.js       # proxies requests honoring x-target-url
+└── vite.config.js
 ```
 
 #### OpenAPI Specification Management
@@ -267,7 +260,7 @@ openapi: 3.1.0
 info:
   title: AI API
   description: Unified AI gateway
-  version: 1.61.3
+  version: 2.0.0
 servers:
   - url: http://dev.nickhedberg.com/ai-api
     description: Dev
@@ -283,14 +276,14 @@ The docs service provides two different documentation viewers:
 
 **Swagger UI Interface** (`/docs/oas/ai-api.yml`):
 
-```javascript
-// src/pages/oas/[...slug].js
-export default function SwaggerPage() {
+```jsx
+// src/OasViewer.jsx (simplified)
+export default function OasViewer() {
   return <SwaggerUI deepLinking={true} url={`/docs/api/specs/${spec}`} />;
 }
 ```
 
-**Redocly Interface** (`/docs/redoc/ai-api.yml`):
+**Redoc Interface** (`/docs/redoc/ai-api.yml`):
 
 - Alternative documentation viewer with different UI/UX
 - Better for documentation-heavy APIs
@@ -301,17 +294,10 @@ export default function SwaggerPage() {
 Specification files are served dynamically from the mounted `/spec` directory through an API endpoint:
 
 ```javascript
-// src/pages/api/specs/[...file].js
-export default function handler(req, res) {
-  const { file } = req.query;
-  const filePath = `/spec/${file}`;
-
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ message: "Not Found" });
-  }
-
-  fs.createReadStream(filePath).pipe(res);
-}
+// server/api/specs.js (simplified)
+router.get("/docs/api/specs/:file", (req, res) => {
+  // streams from the mounted /spec directory, traversal-safe
+});
 ```
 
 This allows the documentation interfaces to load specifications dynamically without requiring static file hosting.
@@ -321,7 +307,7 @@ This allows the documentation interfaces to load specifications dynamically with
 This centralized documentation approach provides:
 
 - **Single source of truth** for all API documentation
-- **Multiple viewing options** (Swagger UI vs Redocly) based on preference
+- **Multiple viewing options** (Swagger UI vs Redoc) based on preference
 - **Environment-specific documentation** with correct server URLs
 - **Interactive testing** through Swagger UI's "Try it out" feature
 - **Version tracking** through Git-managed spec files

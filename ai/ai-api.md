@@ -8,7 +8,7 @@ tags: [ai, api, bifrost]
 
 # AI-API: Self-Hosted Bifrost Gateway
 
-Managing multiple AI provider APIs (OpenAI, Anthropic, Google) across different services becomes unwieldy quickly. I prefer a unified gateway approach. I started with the LiteLLM reverse proxy and later switched to Bifrost for two main reasons:
+Managing multiple AI provider APIs (OpenAI, Anthropic, Google, DigitalOcean) across different services becomes unwieldy quickly. I prefer a unified gateway approach. I started with the LiteLLM reverse proxy and later switched to Bifrost for two main reasons:
 
 1. Smaller memory footprint: LiteLLM's reverse proxy consumed roughly 500-1000 MB in my setup, which is significant for a single low-cost host.
 2. Less configuration overhead: I am not using advanced governance/rate-management features, and Bifrost's pass-through model configuration reduced alias and routing management for my use case.
@@ -57,6 +57,21 @@ My AI-API runs as a Docker container in the HomeStack with this Bifrost configur
           }
         }
       ]
+    },
+    "digitalocean": {
+      "keys": [
+        { "name": "do-primary", "value": "env.DO_INFERENCE_API_KEY", "weight": 1 }
+      ]
+    },
+    "opencode-zen": {
+      "keys": [
+        { "name": "opencode-zen-primary", "value": "env.OPENCODEZEN_API_KEY", "weight": 1 }
+      ]
+    },
+    "typesafe": {
+      "keys": [
+        { "name": "typesafe-primary", "value": "env.TYPESAFE_API_KEY", "weight": 1 }
+      ]
     }
   },
   "governance": {
@@ -70,8 +85,41 @@ My AI-API runs as a Docker container in the HomeStack with this Bifrost configur
           { "provider": "openai" },
           { "provider": "anthropic" },
           { "provider": "gemini" },
-          { "provider": "vertex" }
+          { "provider": "vertex" },
+          { "provider": "digitalocean" },
+          { "provider": "opencode-zen" },
+          { "provider": "typesafe" }
         ]
+      },
+      {
+        "id": "vk-budget-01",
+        "name": "budget-01",
+        "value": "env.AI_API_BK_01",
+        "is_active": true,
+        "provider_configs": [
+          { "provider": "digitalocean" },
+          { "provider": "opencode-zen" }
+        ]
+      },
+      {
+        "id": "vk-budget-05",
+        "name": "budget-05",
+        "value": "env.AI_API_BK_05",
+        "is_active": true,
+        "provider_configs": [
+          { "provider": "digitalocean" },
+          { "provider": "opencode-zen" }
+        ]
+      }
+    ],
+    "budgets": [
+      {
+        "id": "public-budget-01",
+        "name": "public-budget-05",
+        "virtual_key_id": "vk-budget-01",
+        "max_limit": 1.0,
+        "reset_duration": "1d",
+        "calendar_aligned": true
       }
     ]
   },
@@ -105,41 +153,48 @@ ai-api:
     container_name: ai-api
     environment:
         - OPENAI_API_KEY=${OPENAI_API_KEY}
+        - OPENCODEZEN_API_KEY=${OPENCODEZEN_API_KEY}
         - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
         - OPENAI_API_KEY_BF=${OPENAI_API_KEY_BF}
         - ANTHROPIC_API_KEY_BF=${ANTHROPIC_API_KEY_BF}
+        - BIFROST_BASE_PATH=/ai-api
         - AI_API_MK=${AI_API_MK}
+        - AI_API_BK_01=${AI_API_BK_01}
+        - AI_API_BK_05=${AI_API_BK_05}
+        - DO_INFERENCE_API_KEY=${DO_INFERENCE_API_KEY}
         - GEMINI_API_KEY=${GEMINI_API_KEY}
         - GOOGLE_APPLICATION_CREDENTIALS=${VERTEX_CREDENTIALS_JSON}
         - VERTEX_CREDENTIALS_JSON=${VERTEX_CREDENTIALS_JSON}
         - AI_API_ADMIN_USER=${AI_API_ADMIN_USER}
         - AI_API_ADMIN_PASS=${AI_API_ADMIN_PASS}
-        - APP_PORT=10200
+        - TYPESAFE_API_KEY=${TYPESAFE_API_KEY}
+        - APP_PORT=${DEFAULT_SERVER_PORT}
     image: maximhq/bifrost:latest
+    volumes:
+        - ./ai-api/config.json:/app/data/config.json:ro
+        - ./ai-api/db:/app/db
     labels:
         - traefik.enable=true
-        - traefik.http.services.ai-api.loadbalancer.server.port=10200
-        - traefik.http.routers.ai-api.middlewares=ai-api-stripprefix
+        - traefik.http.services.ai-api.loadbalancer.server.port=${DEFAULT_SERVER_PORT}
+        - traefik.http.routers.ai-api.rule=Host(`${SUBDOMAIN}.${DOMAIN_ROOT}`) && PathPrefix(`/ai-api`)
+        - traefik.http.routers.ai-api.entrypoints=websecure
+        - traefik.http.routers.ai-api.tls=true
         - traefik.http.middlewares.ai-api-stripprefix.stripprefix.prefixes=/ai-api
-    ports:
-        - 10200:10200
+        - traefik.http.middlewares.ai-api-stripprefix.stripprefix.prefixes=/ai-api
     profiles:
         - site
         - dev
         - prod
         - stage
     restart: unless-stopped
-    volumes:
-        - ./ai-api/config.json:/app/data/config.json:ro
-        - ./ai-api/db:/app/db
 ```
 
 Key configuration details:
 
-- **Path-based routing** - accessible at `www.nickhedberg.com/ai-api/v1`
+- **Path-based routing** - accessible at `www.nickhedberg.com/ai-api/v1` (via the `${SUBDOMAIN}.${DOMAIN_ROOT}` host rule and the stripprefix middleware handling the `/ai-api` base path, with `BIFROST_BASE_PATH` telling Bifrost it's serving under that prefix)
 - **Environment variables** - provider API keys loaded from encrypted secrets
-- **Volume mount** - configuration file mounted into container
-- **Master key authentication** - single key controls access to all models
+- **Volume mount** - configuration file and SQLite store mounted into container
+- **Virtual key governance** - master key plus scoped budget keys with daily spend caps
 
 ## Usage Examples
 
